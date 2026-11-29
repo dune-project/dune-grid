@@ -202,15 +202,15 @@ void UGGridLeafIndexSet<GridImp>::update(std::vector<unsigned int>* nodePermutat
   numTriFaces_  = 0;
   numQuadFaces_ = 0;
 
+  // this value is used in the parallel case, when a local grid may not contain any elements at all
+  coarsestLevelWithLeafElements_ = 0;
+
   // second loop : set indices
   for (int level_=grid_.maxLevel(); level_>=0; level_--)
   {
 
     // used to compute the coarsest level with leaf elements
     bool containsLeafElements = false;
-
-    // this value is used in the parallel case, when a local grid may not contain any elements at all
-    coarsestLevelWithLeafElements_ = 0;
 
     for (const auto& element : elements(grid_.levelGridView(level_)))
     {
