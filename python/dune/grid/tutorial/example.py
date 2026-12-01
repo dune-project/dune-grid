@@ -29,16 +29,16 @@ def runOnGrid(grid):
             l2norm2 += f(e,x)**2*w*geo.integrationElement(x)
     print("integral of grid function=",math.sqrt(l2norm2))
 
-# construct ugGrid and yaspGrid via file reader
-from dune.grid import ugGrid, reader
-print ("construct an unstructured Grid (ugGrid) via file reader")
-mshfile = os.path.join(griddir, "circle1storder.msh")
-unstructuredGrid = ugGrid( (reader.gmsh, mshfile), dimgrid=2 )
-if not unstructuredGrid:
-    print ("WARNING: skipped ugGrid example, as dune-uggrid is not installed")
-else:
-    unstructuredGrid.plot()
-    runOnGrid(unstructuredGrid)
+# # construct ugGrid and yaspGrid via file reader
+# from dune.grid import ugGrid, reader
+# print ("construct an unstructured Grid (ugGrid) via file reader")
+# mshfile = os.path.join(griddir, "circle1storder.msh")
+# unstructuredGrid = ugGrid( (reader.gmsh, mshfile), dimgrid=2 )
+# if not unstructuredGrid:
+#     print ("WARNING: skipped ugGrid example, as dune-uggrid is not installed")
+# else:
+#     unstructuredGrid.plot()
+#     runOnGrid(unstructuredGrid)
 
 print ("construct a Grid via file reader")
 from dune.grid import yaspGrid, reader
@@ -61,7 +61,7 @@ runOnGrid(grid)
 print ("construct a YaspGrid with tensor product coordinate type")
 from dune.grid import yaspGrid, tensorProductCoordinates
 import numpy as np
-coords = tensorProductCoordinates([np.array([1,2,3,4]), np.array([10,11,33,44])], ctype='float')
+coords = tensorProductCoordinates([np.array([1,2,3,4,5,6,8,9]), np.array([10,11,33,44,48,50,52,54])], ctype='float')
 ygrid = yaspGrid(coords)
 print("number of elements of tensor YaspGrid grid:",ygrid.size(0))
 ygrid.plot()
@@ -76,3 +76,19 @@ p_grid = yaspGrid( cartDomain, dimgrid=dim) #, ctype='float' )
 print("number of elements of periodic YaspGrid grid:",p_grid.size(0))
 p_grid.plot()
 runOnGrid(p_grid)
+
+# create parallel YaspGrids with user defined communicators
+import dune.common
+def parallelGrid(comm,sz):
+    print (comm.rank, "construct a YaspGrid with tensor product coordinate type and custom communicator")
+    from dune.grid import yaspGrid, tensorProductCoordinates
+    import numpy as np
+    coords = tensorProductCoordinates([np.array([1,2,3,4,5,6,7,8,9]), np.array([10,11,33,44,45,46,47,48,109])], ctype='float')
+    ygrid = yaspGrid(coords,overlap=0,communicator=comm)
+    print(comm.rank,"number of elements of tensor YaspGrid grid:",ygrid.size(0))
+    assert(comm.size == sz)
+    assert(ygrid.size(0) == 64/sz)
+parallelGrid(dune.common.comm, dune.common.comm.size) # working with the default communicator, one distributed grid
+if dune.common.parallel.withMPI:
+    from mpi4py import MPI
+    parallelGrid(MPI.COMM_SELF,    1) # unrelated local grids on each rank
